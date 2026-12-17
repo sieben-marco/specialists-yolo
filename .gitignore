@@ -1,0 +1,18 @@
+# Datasets e pesos grandes (não versionar)
+*.zip
+*.pt
+*.pth
+*.onnx
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.uv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
