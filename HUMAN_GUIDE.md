@@ -104,3 +104,18 @@ O Google Colab desconecta se o PC suspender ou perder rede por muito tempo:
    uv run validate_final_zip.py poa_annotated_dataset_ready.zip
    ```
 5. Se o validador retornar **APPROVED**, seu dataset está 100% pronto!
+
+---
+
+## Alternativa v2 (Recomendada se a auditoria v1 apresentar *domain shift*)
+
+1. Abra **`03_annotate_poa_foundation_models_colab.ipynb`** no Google Colab (GPU **A100** ~8–12 min ou **L4** ~15–20 min; não precisa de `ROBOFLOW_API_KEY`).
+2. Clique em **Ambiente de execução -> Executar tudo (Run all)** e autorize o Drive.
+3. Ele roda **GroundingDINO-base + SAM 2.1 Large + Tiling 2x2** direto em `poa_800_raw.zip` e gera:
+   - `YOLO26_Annotator/visual_audit_30_images_v2/`
+   - `YOLO26_Annotator/review_later_v2/`
+   - `YOLO26_Annotator/poa_annotated_dataset_ready_v2.zip`
+4. Confira as 30 imagens em `visual_audit_30_images_v2/`, baixe `poa_annotated_dataset_ready_v2.zip` e valide localmente:
+   ```bash
+   uv run validate_final_zip.py poa_annotated_dataset_ready_v2.zip
+   ```

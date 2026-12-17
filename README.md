@@ -46,13 +46,28 @@ names:
 
 ---
 
+## Evolução para v2: Foundation Models (`03_annotate_poa_foundation_models_colab.ipynb`)
+
+Após executar a v1 (3 especialistas YOLO26-seg treinados em datasets públicos do Roboflow) e inspecionar visualmente `visual_audit_30_images/`, observamos limitações reais de qualidade — especialmente em `tree` (`111` polígonos em `87` imagens, vindo de um dataset com `mAP50 ~0.45`), mas também em `pole` e `wire` devido a:
+1. **Domain shift** entre datasets públicos do Roboflow (ângulos de drone/close-up ou cidades diferentes) e fotos urbanas ao nível da rua em Porto Alegre.
+2. **Redimensionamento agressivo** de imagens `>2480px` (até `5568px`) para `1280px`, prejudicando fios finos.
+
+Para superar esses gargalos **sem anotação manual**, adicionamos o pipeline **v2 com Foundation Models** ([03_annotate_poa_foundation_models_colab.ipynb](03_annotate_poa_foundation_models_colab.ipynb)):
+- **GroundingDINO-base (`IDEA-Research/grounding-dino-base`)** em PyTorch puro (via `transformers`, sem compilação C++) para detecção *open-vocabulary* de `pole`, `tree` e `wire` com **zero domain shift**.
+- **SAM 2.1 Large (`sam2.1_l.pt`, Ultralytics `>=8.4.0`)** para refinar cada caixa em **máscaras cirúrgicas pixel-a-pixel**, simplificadas com `cv2.approxPolyDP` para polígonos YOLO-seg limpos.
+- **Tiling 2x2 com sobreposição (15%)** dedicado para `wire` em fotos `>=1600px`, preservando a nitidez de cabos finos em alta resolução e remapeando coordenadas para a imagem completa.
+- Saídas isoladas em `visual_audit_30_images_v2/`, `review_later_v2/` e `poa_annotated_dataset_ready_v2.zip` para comparação direta com a v1.
+
+---
+
 ## Estrutura do Repositório
 
 | Arquivo | Função |
 | --- | --- |
 | [prepare_poa_local.py](prepare_poa_local.py) | Script local (`uv run`) que valida integridade/resolução das fotos brutas e empacota em `poa_800_raw.zip`. |
-| [01_train_3_specialists_colab.ipynb](01_train_3_specialists_colab.ipynb) | Notebook Colab (A100/L4) que baixa os datasets via API do Roboflow, filtra classes, subamostra e treina os 3 especialistas `yolo26s-seg.pt`. |
-| [02_annotate_poa_dataset_colab.ipynb](02_annotate_poa_dataset_colab.ipynb) | Notebook Colab que funde as predições dos 3 especialistas nas fotos de POA, aplica o filtro `>= 2` classes, gera `visual_audit_30_images/` e empacota `poa_annotated_dataset_ready.zip`. |
+| [01_train_3_specialists_colab.ipynb](01_train_3_specialists_colab.ipynb) | *(v1)* Notebook Colab (A100/L4) que baixa datasets via Roboflow e treina os 3 especialistas `yolo26s-seg.pt`. |
+| [02_annotate_poa_dataset_colab.ipynb](02_annotate_poa_dataset_colab.ipynb) | *(v1)* Notebook Colab que funde as predições dos 3 especialistas YOLO nas fotos de POA e gera `poa_annotated_dataset_ready.zip`. |
+| [03_annotate_poa_foundation_models_colab.ipynb](03_annotate_poa_foundation_models_colab.ipynb) | *(v2 — Recomendado)* Notebook Colab com **GroundingDINO-base + SAM 2.1 Large + Tiling 2x2** para máscaras cirúrgicas sem *domain shift*, gerando `poa_annotated_dataset_ready_v2.zip`. |
 | [validate_final_zip.py](validate_final_zip.py) | Script local (`uv run`) que audita `data.yaml`, pareamento 1:1, coordenadas de polígonos em `[0, 1]` e cobertura por classe no `.zip` final. |
 | [HUMAN_GUIDE.md](HUMAN_GUIDE.md) | Checklist passo a passo das ações manuais no PC, Google Drive, Roboflow e Google Colab. |
 
